@@ -16,3 +16,6 @@ gold/*
 !bronze/.gitkeep
 !silver/.gitkeep
 !gold/.gitkeep
+
+# macOS
+.DS_Store

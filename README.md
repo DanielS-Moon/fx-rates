@@ -25,13 +25,12 @@ fx-rates/
 │   ├── <source>/ingest_date=YYYY-MM-DD/
 │   │   ├── <source>_<endpoint>_YYYY-MM-DD.json        # raw response, byte for byte
 │   │   └── <source>_<endpoint>_YYYY-MM-DD.meta.json   # metadata about the pull
-│   ├── _manifest.csv      # one row per source, endpoint and day
-│   └── _old/              # first pulls, before the metadata layout
+│   └── _manifest.csv      # one row per source, endpoint and day
 ├── silver/                # cleaned tables (next step)
 ├── gold/                  # business-ready tables (later)
 ├── source_files/          # files handed to us (business calendar)
 ├── docs/                  # planning documents: SDD, Silver and Gold ERDs
-├── scripts/               # small API and file checks
+├── scripts/check_api.py   # quick test that all three APIs answer
 ├── .env.example           # settings template (copy to .env)
 └── requirements.txt
 ```
@@ -69,16 +68,16 @@ cp .env.example .env                 # then add your SQL Server password to .env
 | --- | --- |
 | Bronze | Done: ingestion runs end to end and is idempotent (verified 2026-12-09); business calendar added to ingestion the same day |
 | EDA | Done: findings at the bottom of `eda.ipynb` |
-| Silver | Designed (ERD in `docs/silver_erd.png`); build next |
-| Gold | Designed as a star schema (ERD in `docs/gold_erd.png`); build after Silver |
+| Silver | Designed (ERD in `docs/silver_erd.md`); build next |
+| Gold | Designed as a star schema (ERD in `docs/gold_erd.md`); build after Silver |
 
 ## Documentation
 
 All planning documents are in **[`docs/`](docs/)**:
 
 - **Solution design document:** `docs/solution_design.pdf` (sources, Bronze design, EDA, Silver model, Bronze → Silver and Silver → Gold mappings)
-- **Gold layer ERD:** `docs/gold_erd.png`
-- **Silver layer ERD:** `docs/silver_erd.png`
+- **Gold layer ERD:** [`docs/gold_erd.md`](docs/gold_erd.md) (Mermaid, renders on GitHub)
+- **Silver layer ERD:** [`docs/silver_erd.md`](docs/silver_erd.md) (Mermaid, renders on GitHub)
 
 ## Data in the repo
 
