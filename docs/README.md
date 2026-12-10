@@ -4,11 +4,9 @@ Everything used to plan and design the FX Rates pipeline.
 
 | File | What it is |
 | --- | --- |
-| `solution_design.pdf` | Solution design document (SDD): sources, Bronze design, EDA findings, Silver model, business calendar, model check, decisions, plus the **Bronze → Silver** and **Silver → Gold** mappings |
+| [`FX_Rates_Project_SDD.pdf`](FX_Rates_Project_SDD.pdf) | Solution design document (SDD): sources, Bronze design, EDA findings, Silver model, business calendar, model check, decisions, plus the **Bronze → Silver** and **Silver → Gold** mappings |
 | [`gold_erd.md`](gold_erd.md) | **Gold layer ERD** (Mermaid): star schema with `dim_date`, `dim_source`, `dim_currency`, `fact_daily_rate`, `fact_treasury_rate` |
 | [`silver_erd.md`](silver_erd.md) | **Silver layer ERD** (Mermaid): `source`, `currency`, `business_calendar`, `fx_rate_daily`, `treasury_rate` |
-| `gold_erd.png`, `silver_erd.png` | The same diagrams as images, for slides |
-| `gold_erd.mmd`, `silver_erd.mmd` | Mermaid source only, for editing at [mermaid.live](https://mermaid.live) |
 
 ## Gold layer at a glance
 
