@@ -1,6 +1,6 @@
 # Gold layer ERD
 
-A star schema: three dimensions (date, source, currency) around two fact tables. Each business question is a view over these tables.
+Star Schema
 
 ```mermaid
 erDiagram
@@ -54,11 +54,3 @@ erDiagram
         decimal revision_pct
     }
 ```
-
-| Table | One row is one… | What it adds over Silver |
-| --- | --- | --- |
-| `dim_date` | calendar day | Business-day, fiscal month-end and quarter-end flags from the client's calendar |
-| `dim_source` | rate publisher | — |
-| `dim_currency` | currency | `coverage`: BOC only, ECB only or both |
-| `fact_daily_rate` | client business day × source × currency | Carry-forward for days a source didn't publish, daily % change, gap flag |
-| `fact_treasury_rate` | Treasury country-currency × quarter end | Official rate beside the BOC and ECB rates, % gaps, mid-quarter revisions |

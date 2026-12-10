@@ -1,6 +1,6 @@
 # Silver layer ERD
 
-Five tables, cleaned from Bronze. Every daily rate is stored as units of currency per 1 USD, with the value the source published kept in `original_rate`.
+Five tables, cleaned from Bronze. Every daily rate is stored as units of currency per 1 USD, with the value the source published kept in orginial rate.
 
 ```mermaid
 erDiagram
@@ -51,10 +51,9 @@ erDiagram
     }
 ```
 
-| Table | One row is one… | Primary key |
-| --- | --- | --- |
-| `source` | rate publisher (BOC, ECB, TREASURY) | `source_code` |
-| `currency` | currency | `currency_code` |
-| `business_calendar` | calendar day, 2000-07-01 to 2028-06-30 | `calendar_date` |
-| `fx_rate_daily` | rate for one currency, from one source, on one day | `rate_date` + `source_code` + `currency_code` |
-| `treasury_rate` | official Treasury rate for one country-currency at one quarter end | `record_date` + `country_currency_desc` + `effective_date` |
+
+| source | rate publisher (BOC, ECB, TREASURY) | `source_code` |
+| currency | currency | `currency_code` |
+| business_calendar | calendar day | `calendar_date` |
+| fx_rate_daily | rate for one currency, from one source, on one day | `rate_date` + `source_code` + `currency_code` |
+| treasury_rate | official Treasury rate for one country-currency at one quarter end | `record_date` + `country_currency_desc` + `effective_date` |
