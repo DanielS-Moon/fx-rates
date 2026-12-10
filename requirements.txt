@@ -1,6 +1,7 @@
 # Install with: pip install -r requirements.txt
-# To pin exact versions later: pip freeze > requirements.txt
+# To pin exact versions: pip freeze > requirements.txt
 requests
 pandas
 python-dotenv
 ipykernel
+nbconvert

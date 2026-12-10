@@ -21,14 +21,15 @@ None of the APIs need a key.
 fx-rates/
 ├── ingestion.ipynb        # Bronze: pulls the APIs, saves raw files + metadata
 ├── eda.ipynb              # Checks what the Bronze data contains
+├── silver.ipynb           # Silver: cleans Bronze into 5 tables + checks
 ├── bronze/
 │   ├── <source>/ingest_date=YYYY-MM-DD/
 │   │   ├── <source>_<endpoint>_YYYY-MM-DD.json        # raw response, byte for byte
 │   │   └── <source>_<endpoint>_YYYY-MM-DD.meta.json   # metadata about the pull
 │   └── _manifest.csv      # one row per source, endpoint and day
-├── silver/                # cleaned tables (next step)
+├── silver/                # cleaned tables, one CSV each
 ├── gold/                  # business-ready tables (later)
-├── source_files/          # files handed to us (business calendar)
+├── source_files/          # business calendar + Treasury currency mapping
 ├── docs/                  # planning documents: SDD, Silver and Gold ERDs
 ├── scripts/check_api.py   # quick test that all three APIs answer
 ├── .env.example           # settings template (copy to .env)
@@ -40,10 +41,13 @@ fx-rates/
 From the `fx-rates` folder:
 
 ```bash
-source ../../.venv/bin/activate      # turn on the EYpython virtual environment
+python3 -m venv .venv                # create a virtual environment (once)
+source .venv/bin/activate            # turn it on (every new terminal)
 pip install -r requirements.txt
 cp .env.example .env                 # then add your SQL Server password to .env
 ```
+
+Already have a virtual environment one level up (for example `EYpython/.venv`)? Activate that one instead and skip the first line.
 
 `.env` holds your SQL Server login and is never committed (it's in `.gitignore`).
 
@@ -52,8 +56,8 @@ cp .env.example .env                 # then add your SQL Server password to .env
 1. **`ingestion.ipynb`**: Run All, or from the terminal:
    `jupyter nbconvert --to notebook --execute ingestion.ipynb`
 2. **`eda.ipynb`**: Run All, to check the newest pull.
-3. Silver notebooks (to be built).
-4. Load Silver into SQL Server, then build Gold (to be built).
+3. **`silver.ipynb`**: Run All. Builds `source`, `currency`, `business_calendar`, `fx_rate_daily` and `treasury_rate` in `silver/`; saves only if all checks pass.
+4. Load Silver into SQL Server, then build Gold (next).
 
 ## How Bronze works
 
@@ -61,14 +65,16 @@ cp .env.example .env                 # then add your SQL Server password to .env
 - **Idempotent:** files are named by ingest date, so a second run on the same day replaces that day's files, and skips writing when the data hasn't changed (same content hash). The manifest replaces that day's rows instead of adding duplicates.
 - **Portable:** no hard-coded paths. Everything is built from the project folder, which defaults to the notebook's folder and can be overridden with `FX_PROJECT_ROOT` in `.env`.
 - **Automatable:** one parameters cell, no manual steps, retries on network errors, and it fails loudly if a source can't be pulled.
+- **Validated:** before pulling, the notebook works out how much data to expect from the dates alone (weekdays, quarter ends, calendar days). After pulling, 11 checks compare that with what actually arrived; the manifest records `passed` or `failed` for each source, and the run stops with an error if any check fails.
+- **Dates are UTC:** the `ingest_date` folder uses the UTC date, so a run after 7 PM Eastern lands in the next day's folder.
 
 ## Status
 
 | Layer | Status |
 | --- | --- |
-| Bronze | Done: ingestion runs end to end and is idempotent (verified 2026-12-09); business calendar added to ingestion the same day |
+| Bronze | Done: 4 API endpoints + the business calendar, 11 validation checks passing, idempotent (verified 2026-12-10) |
 | EDA | Done: findings at the bottom of `eda.ipynb` |
-| Silver | Designed (ERD in `docs/silver_erd.md`); build next |
+| Silver | Built: `silver.ipynb`, 5 tables, 14 checks (ERD in `docs/silver_erd.md`) |
 | Gold | Designed as a star schema (ERD in `docs/gold_erd.md`); build after Silver |
 
 ## Documentation

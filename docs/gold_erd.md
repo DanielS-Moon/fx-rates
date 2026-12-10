@@ -4,13 +4,13 @@ Star Schema
 
 ```mermaid
 erDiagram
-    DIM_DATE ||--o{ FACT_DAILY_RATE : "rate date"
-    DIM_SOURCE ||--o{ FACT_DAILY_RATE : "published by"
-    DIM_CURRENCY ||--o{ FACT_DAILY_RATE : "rates for"
-    DIM_DATE ||--o{ FACT_TREASURY_RATE : "qtr end"
-    DIM_CURRENCY |o--o{ FACT_TREASURY_RATE : "official rate for"
+    CALENDAR ||--o{ DAILY_RATE : "rate date"
+    SOURCE ||--o{ DAILY_RATE : "published by"
+    CURRENCY ||--o{ DAILY_RATE : "rates for"
+    CALENDAR ||--o{ TREASURY_RATE : "qtr end"
+    CURRENCY |o--o{ TREASURY_RATE : "official rate for"
 
-    DIM_DATE {
+    CALENDAR {
         date calendar_date PK
         int calendar_year
         int calendar_month
@@ -21,16 +21,16 @@ erDiagram
         bit is_month_end
         bit is_quarter_end
     }
-    DIM_SOURCE {
+    SOURCE {
         varchar source_code PK
         varchar source_name
     }
-    DIM_CURRENCY {
+    CURRENCY {
         char currency_code PK
         varchar currency_name
         varchar coverage
     }
-    FACT_DAILY_RATE {
+    DAILY_RATE {
         date rate_date PK, FK
         varchar source_code PK, FK
         char currency_code PK, FK
@@ -40,7 +40,7 @@ erDiagram
         decimal pct_change
         bit is_after_gap
     }
-    FACT_TREASURY_RATE {
+    TREASURY_RATE {
         date record_date PK, FK
         varchar country_currency_desc PK
         char currency_code FK
