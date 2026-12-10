@@ -75,7 +75,7 @@ cp .env.example .env                 # then add your SQL Server password to .env
 
 All planning documents are in **[`docs/`](docs/)**:
 
-- **Solution design document:** [`docs/FX_Rates_Project_SDD.pdf`](docs/FX_Rates_Project_SDD.pdf) (sources, Bronze design, EDA, Silver model, Bronze → Silver and Silver → Gold mappings)
+- **Solution design document:** [`docs/FX_Rates_Project_SDD.docx`](docs/FX_Rates_Project_SDD.docx) (Word) (sources, Bronze design, EDA, Silver model, Bronze → Silver and Silver → Gold mappings)
 - **Gold layer ERD:** [`docs/gold_erd.md`](docs/gold_erd.md) (Mermaid, renders on GitHub)
 - **Silver layer ERD:** [`docs/silver_erd.md`](docs/silver_erd.md) (Mermaid, renders on GitHub)
 
