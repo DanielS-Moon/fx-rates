@@ -19,16 +19,19 @@ None of the APIs need a key.
 
 ```
 fx-rates/
-├── ingestion.ipynb        # Bronze: pulls the APIs, saves raw files + metadata
-├── eda.ipynb              # Checks what the Bronze data contains
-├── silver.ipynb           # Silver: cleans Bronze into 5 tables + checks
+├── Ingest.ipynb           # 1. APIs → Bronze: pulls the APIs, saves raw files + metadata
+├── eda.ipynb              #    Checks what the Bronze data contains
+├── bronzeToSilver.ipynb   # 2. Bronze → Silver: cleans Bronze into 5 tables + checks
+├── silverToGold.ipynb     # 3. Silver → Gold: builds the star schema + checks
 ├── bronze/
-│   ├── <source>/ingest_date=YYYY-MM-DD/
-│   │   ├── <source>_<endpoint>_YYYY-MM-DD.json        # raw response, byte for byte
-│   │   └── <source>_<endpoint>_YYYY-MM-DD.meta.json   # metadata about the pull
-│   └── _manifest.csv      # one row per source, endpoint and day
+│   ├── <source>/<endpoint>/ingest_date=YYYY-MM-DD/run=HHMMSS/
+│   │   ├── <source>_<endpoint>_<date>_<time>[_pageN].json        # raw response, byte for byte
+│   │   └── <source>_<endpoint>_<date>_<time>[_pageN].meta.json   # metadata about the pull
+│   └── _manifest.csv      # one row per file ever saved, with its validation result
 ├── silver/                # cleaned tables, one CSV each
-├── gold/                  # business-ready tables (later)
+├── gold/                  # star schema tables, one CSV each
+├── logs/
+│   └── transformation_log.csv   # every step of every run: when, what, input, output, records, who
 ├── source_files/          # business calendar + Treasury currency mapping
 ├── docs/                  # planning documents: SDD, Silver and Gold ERDs
 ├── scripts/check_api.py   # quick test that all three APIs answer
@@ -49,33 +52,47 @@ cp .env.example .env                 # then add your SQL Server password to .env
 
 Already have a virtual environment one level up (for example `EYpython/.venv`)? Activate that one instead and skip the first line.
 
-`.env` holds your SQL Server login and is never committed (it's in `.gitignore`).
+`.env` holds your SQL Server login and is never committed (it's in `.gitignore`). Optionally add `PIPELINE_USER=Your Name` to `.env`: that name goes in the transformation log's `performed_by` column (otherwise your computer login is used).
 
 ## Run order
 
-1. **`ingestion.ipynb`**: Run All, or from the terminal:
-   `jupyter nbconvert --to notebook --execute ingestion.ipynb`
-2. **`eda.ipynb`**: Run All, to check the newest pull.
-3. **`silver.ipynb`**: Run All. Builds `source`, `currency`, `business_calendar`, `fx_rate_daily` and `treasury_rate` in `silver/`; saves only if all checks pass.
-4. Load Silver into SQL Server, then build Gold (next).
+Run each notebook with Restart & Run All, in this order (or from the terminal: `jupyter nbconvert --to notebook --execute <notebook>`):
+
+1. **`Ingest.ipynb`**: pulls the APIs into a new Bronze pull and validates it (13 checks).
+2. **`eda.ipynb`** (optional): checks what the newest pull contains.
+3. **`bronzeToSilver.ipynb`**: builds `source`, `currency`, `business_calendar`, `fx_rate_daily` and `treasury_rate` in `silver/`; saves only if all 15 checks pass.
+4. **`silverToGold.ipynb`**: builds `calendar`, `source`, `currency`, `daily_rate` and `treasury_rate` in `gold/`; saves only if all 16 checks pass.
+5. **`goldToSQL`** (next): loads Gold into SQL Server with lookup tables and views.
 
 ## How Bronze works
 
 - **Raw stays raw:** each API response is saved exactly as received, and the business calendar CSV from `source_files/` is copied into `bronze/calendar/` the same way. Metadata (URL, time pulled, record count, size, content hash, run ID) goes in a `.meta.json` file next to it.
-- **Idempotent:** files are named by ingest date, so a second run on the same day replaces that day's files, and skips writing when the data hasn't changed (same content hash). The manifest replaces that day's rows instead of adding duplicates.
+- **Never overwritten:** every run saves into its own `ingest_date=…/run=HHMMSS/` folder, and the notebook refuses to replace a file that already exists. The manifest only ever gains rows. Silver reads the newest pull that passed validation, so the same record appearing in several pulls still ends up once in Silver.
+- **Paging and limits:** Treasury returns its rows in pages (5,000 per page, so today's ~7,200 rows are 2 pages); the notebook asks for every page and checks that the rows add up to Treasury's own total. Every call is followed by a 1-second pause, failed calls are retried (after 2s, then 4s), and a "429 Too Many Requests" answer makes it wait as long as the API asks.
+- **Never half-saved:** if a call still fails after its retries, the run stops, the log records `PULL FAILED`, and that run's files never reach the manifest, so Silver keeps using the last complete pull.
 - **Portable:** no hard-coded paths. Everything is built from the project folder, which defaults to the notebook's folder and can be overridden with `FX_PROJECT_ROOT` in `.env`.
 - **Automatable:** one parameters cell, no manual steps, retries on network errors, and it fails loudly if a source can't be pulled.
-- **Validated:** before pulling, the notebook works out how much data to expect from the dates alone (weekdays, quarter ends, calendar days). After pulling, 11 checks compare that with what actually arrived; the manifest records `passed` or `failed` for each source, and the run stops with an error if any check fails.
+- **Validated:** before pulling, the notebook works out how much data to expect from the dates alone (weekdays, quarter ends, calendar days). After pulling, 13 checks compare that with what actually arrived; the manifest records `passed` or `failed` for each source, and the run stops with an error if any check fails. A failed pull is never used by Silver.
 - **Dates are UTC:** the `ingest_date` folder uses the UTC date, so a run after 7 PM Eastern lands in the next day's folder.
+
+## Transformation log
+
+`logs/transformation_log.csv` records every step of every run, from all three notebooks: `logged_at` (UTC), `run_id`, `notebook`, `action`, `input`, `output`, `records` and `performed_by`. API calls log the exact URL requested and how many records came back; Silver and Gold log every row they remove or fill, every check result and every table they save. Rows are only ever added.
+
+## Idempotency
+
+- **Bronze** adds a new pull on every run by design (see above).
+- **Silver and Gold** rebuild every table from the layer before and **replace** last run's files, so running a notebook twice on the same input gives byte-for-byte the same files. To check: run `bronzeToSilver.ipynb` or `silverToGold.ipynb` twice and compare the row counts in the log.
 
 ## Status
 
 | Layer | Status |
 | --- | --- |
-| Bronze | Done: 4 API endpoints + the business calendar, 11 validation checks passing, idempotent (verified 2026-12-10) |
+| Bronze | Done: `Ingest.ipynb`, 4 API endpoints (Treasury paged) + the business calendar, 13 validation checks |
 | EDA | Done: findings at the bottom of `eda.ipynb` |
-| Silver | Built: `silver.ipynb`, 5 tables, 14 checks (ERD in `docs/silver_erd.md`) |
-| Gold | Designed as a star schema (ERD in `docs/gold_erd.md`); build after Silver |
+| Silver | Done: `bronzeToSilver.ipynb`, 5 tables, 15 checks (ERD in `docs/silver_erd.md`) |
+| Gold | Done: `silverToGold.ipynb`, star schema of 5 tables, 16 checks (ERD in `docs/gold_erd.md`) |
+| SQL Server | Next: `goldToSQL`, lookup tables, views, analysis queries |
 
 ## Documentation
 
@@ -87,4 +104,4 @@ All planning documents are in **[`docs/`](docs/)**:
 
 ## Data in the repo
 
-Raw and cleaned data (`bronze/`, `silver/`, `gold/`) is not committed: run `ingestion.ipynb` to rebuild it. The business calendar in `source_files/` is committed, because it can't be re-downloaded.
+Raw and cleaned data (`bronze/`, `silver/`, `gold/`) is not committed: run the notebooks to rebuild it. The business calendar in `source_files/` is committed, because it can't be re-downloaded, and so is `logs/transformation_log.csv`, the audit trail of every run.
